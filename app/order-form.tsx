@@ -169,6 +169,10 @@ export default function OrderForm({locale}: {locale: Locale}) {
       if (first) requestAnimationFrame(() => focusField(first));
       return;
     }
+    if (!API_URL || typeof crypto.randomUUID !== "function") {
+      setFailure("serviceUnavailable");
+      return;
+    }
     const payload = JSON.stringify(checked.data);
     if (!requestId.current || payload !== lastPayload.current) {
       requestId.current = crypto.randomUUID(); lastPayload.current = payload;

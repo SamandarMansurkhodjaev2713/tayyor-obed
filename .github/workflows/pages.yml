@@ -32,7 +32,7 @@ jobs:
       - run: npm run build
         env:
           PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
-          VITE_SITE_URL: ${{ steps.pages.outputs.base_url }}
+          VITE_SITE_URL: ${{ vars.VITE_SITE_URL || steps.pages.outputs.base_url }}
           VITE_LEADS_API_URL: ${{ vars.VITE_LEADS_API_URL }}
       - uses: actions/upload-pages-artifact@v4
         with:
