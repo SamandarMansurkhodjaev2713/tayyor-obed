@@ -28,7 +28,7 @@ export async function deliverLead(env, lead, now, fetchTelegram) {
   const terminal = result.status === "pending" && leased.attempts >= MAX_ATTEMPTS ? "failed" : result.status;
   return env.DB.prepare(`
     UPDATE leads SET status = ?, next_attempt_at = ?, lease_until = NULL,
-      telegram_message_id = ?, delivered_at = ?
+      telegram_message_id = ?, delivered_at = ?, failure_code = ?
     WHERE client_request_id = ? AND status = 'sending' AND lease_until = ?
     RETURNING *
   `).bind(
@@ -36,6 +36,7 @@ export async function deliverLead(env, lead, now, fetchTelegram) {
     terminal === "pending" ? completedAt + Math.max(1_000, result.delay) : completedAt,
     result.messageId ?? null,
     terminal === "delivered" ? completedAt : null,
+    result.failureCode ?? null,
     leased.client_request_id,
     leased.lease_until,
   ).first();
@@ -47,7 +48,7 @@ export async function drainOutbox(env, now, fetchTelegram) {
     env.DB.prepare("DELETE FROM leads WHERE created_at < ?")
       .bind(timestamp - Number(env.LEAD_RETENTION_DAYS) * 86_400_000),
     env.DB.prepare("DELETE FROM rate_windows WHERE window_start < ?").bind(timestamp - RATE_WINDOW_MS),
-    env.DB.prepare("UPDATE leads SET status = 'uncertain', lease_until = NULL WHERE status = 'sending' AND lease_until <= ?")
+    env.DB.prepare("UPDATE leads SET status = 'uncertain', lease_until = NULL, failure_code = 'lease_expired' WHERE status = 'sending' AND lease_until <= ?")
       .bind(timestamp),
   ]);
   const due = await env.DB.prepare(`

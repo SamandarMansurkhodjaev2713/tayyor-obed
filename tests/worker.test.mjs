@@ -7,7 +7,7 @@ import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { createWorker } from "../server/index.mjs";
 
-const schema = readFileSync(new URL("../server/migrations/0001_leads.sql", import.meta.url), "utf8");
+const schema = ["0001_leads.sql", "0002_delivery_diagnostics.sql"].map(name => readFileSync(new URL("../server/migrations/" + name, import.meta.url), "utf8")).join("\n");
 const origin = "https://example.github.io";
 const time = new Date("2026-11-26T19:04:00Z").getTime();
 const valid = { name: " O‘tkir   Тест ", phone1: "+998 (99) 000-00-01", phone2: "", portions: 10, company: "QA\nDemo", locale: "ru", website: "" };
