@@ -61,6 +61,7 @@ export default function OrderForm({locale}: {locale: Locale}) {
   const [submitted, setSubmitted] = useState(false);
   const [serverErrorCodes, setServerErrorCodes] = useState<ApplicationErrorCodes>({});
   const [editingPhone, setEditingPhone] = useState<PhoneField | null>(null);
+  const [interactive, setInteractive] = useState(false);
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState<IntakeErrorCode | null>(null);
   const [result, setResult] = useState<SavedApplication | null>(null);
@@ -88,6 +89,7 @@ export default function OrderForm({locale}: {locale: Locale}) {
     if (result) receiptHeading.current?.focus();
     else if (resetFocus.current) { document.getElementById("field-name")?.focus(); resetFocus.current = false; }
   }, [result]);
+  useEffect(() => setInteractive(true), []);
   useEffect(() => () => { if (copyTimeout.current) window.clearTimeout(copyTimeout.current); }, []);
 
   function update(key: ApplicationField, value: string) {
@@ -234,7 +236,7 @@ export default function OrderForm({locale}: {locale: Locale}) {
       {copyError && <p className="field-error" role="status">{copy.copyError}</p>}
       <button className="text-button new-order" type="button" onClick={reset}>{copy.newOrder}</button>
     </div> : <>
-      <form noValidate onSubmit={submit} aria-label={copy.formLabel} aria-busy={sending}>
+      <form method="post" inert={!interactive} noValidate onSubmit={submit} aria-label={copy.formLabel} aria-busy={sending}>
         <div className="honeypot" aria-hidden="true"><label htmlFor="website">{copy.website}</label><input id="website" name="website" tabIndex={-1} autoComplete="off" /></div>
         {submitted && invalidFields.length > 0 && <div className="form-error-summary" role="alert"><strong>{copy.errorSummary}</strong><ul>{invalidFields.map(key => <li key={key}><button type="button" onClick={() => focusField(key)}>{copy.fields[key]}: {errors[key]}</button></li>)}</ul></div>}
         <div className={`form-field field-name ${errors.name ? "has-error" : ""}`}>{fieldLabel("name")}
@@ -266,10 +268,12 @@ export default function OrderForm({locale}: {locale: Locale}) {
           {portionsUntilFreeDelivery > 0 && <p className="delivery-threshold">{deliveryThreshold(portionsUntilFreeDelivery, locale)}</p>}
         </div>
         {failure && <div className="submit-error" role="alert">{intakeMessages[locale][failure]}<a href="tel:+998991300220">{copy.call} 99 130-02-20</a></div>}
-        <button className="button button-red submit-button" type="submit" disabled={sending}>{sending ? <><span className="spinner" />{copy.saving}</> : copy.submit}</button>
+        {/* In WebKit, a blur error can move the button between pointerdown and click. */}
+        <button className="button button-red submit-button" type="submit" disabled={!interactive || sending}
+          onPointerDown={event => { if (event.isPrimary && event.button === 0) event.preventDefault(); }}>{sending ? <><span className="spinner" />{copy.saving}</> : copy.submit}</button>
         <p className="form-footnote submit-note">{copy.footnote}</p>
-        <noscript><p>{copy.noScript} <a href="tel:+998991300220">99 130-02-20</a></p></noscript>
       </form>
+      <noscript><p>{copy.noScript} <a href="tel:+998991300220">99 130-02-20</a></p></noscript>
     </>}
   </div>;
 }

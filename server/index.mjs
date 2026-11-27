@@ -50,7 +50,7 @@ function containsOrigin(env, origin) {
 
 export function createWorker({ now = Date.now, fetchTelegram } = {}) {
   return {
-    async fetch(request, env) {
+    async fetch(request, env, ctx) {
       const origin = request.headers.get("origin");
       const allowed = containsOrigin(env, origin);
       const headers = new Headers({
@@ -111,7 +111,10 @@ export function createWorker({ now = Date.now, fetchTelegram } = {}) {
         if (lead.payload_digest !== fingerprint) return fail("conflict", 409);
         saved = true;
         if (lead.status === "pending" && lead.next_attempt_at <= now()) {
-          lead = await deliverLead(env, lead, now, fetchTelegram);
+          const delivery = deliverLead(env, lead, now, fetchTelegram);
+          // Preserve the Telegram result and D1 write even if the browser disconnects.
+          ctx?.waitUntil(delivery.catch(() => undefined));
+          lead = await delivery;
         }
         if (!lead || lead.status === "pending" || lead.status === "sending") {
           return fail("deliveryPending", 202, { delivery: "pending" });

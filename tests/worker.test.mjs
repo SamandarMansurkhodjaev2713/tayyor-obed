@@ -57,7 +57,7 @@ function setup(t, fetchTelegram, database) {
   }
   return {
     env, sqlite, request,
-    call: (input, options) => worker.fetch(request(input, options), env),
+    call: (input, options) => worker.fetch(request(input, options), env, options?.ctx),
     scheduled: () => worker.scheduled({}, env),
     advance: ms => { clock += ms; },
   };
@@ -117,12 +117,15 @@ test("concurrent submissions acquire a single lease, exact message and persisted
     return success();
   });
   const clientRequestId = crypto.randomUUID();
-  const first = app.call({ clientRequestId });
+  const background = [];
+  const first = app.call({ clientRequestId }, { ctx: { waitUntil: delivery => background.push(delivery) } });
   await sendStarted;
+  assert.equal(background.length, 1);
   const concurrent = await app.call({ clientRequestId, locale: "uz" });
   assert.equal(concurrent.status, 202);
   assert.equal((await concurrent.json()).delivery, "pending");
   release();
+  await background[0];
   const result = await first;
   assert.equal(result.status, 200);
   const receipt = await result.json();
