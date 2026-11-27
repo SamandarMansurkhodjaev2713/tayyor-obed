@@ -1,0 +1,30 @@
+{
+  "name": "tayyor-obed",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.13.0 <25"
+  },
+  "scripts": {
+    "dev": "vite",
+    "check": "tsc --noEmit",
+    "test": "node --disable-warning=ExperimentalWarning --test lib/application.test.mjs tests/*.test.mjs",
+    "build": "vite build && vite build --ssr scripts/render.tsx && node .build/render.mjs",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "19.2.6",
+    "react-dom": "19.2.6"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.0",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "pixelmatch": "7.1.0",
+    "playwright": "1.65.1",
+    "pngjs": "7.0.0",
+    "typescript": "5.9.3",
+    "vite": "8.4.0"
+  }
+}
