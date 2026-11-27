@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import OrderForm from "./order-form";
 import { landingCopy } from "../lib/landing-copy";

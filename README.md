@@ -2,7 +2,7 @@
 
 Корпоративные обеды по 45 000 сум за порцию. Публичный лендинг перенесён из оригинальных исходников Sites V6 (`e652efe9cbd862b860cab962d08c49201033a7e2`). Компоненты, CSS, тексты, Onest и графика взяты из этой версии. Лицензия шрифта находится в `public/fonts`.
 
-[Сайт на русском](https://samandarmansurkhodjaev2713.github.io/tayyor-obed/) · [O‘zbekcha](https://samandarmansurkhodjaev2713.github.io/tayyor-obed/uz/)
+[Сайт на русском](https://tayyorobed.uz/) · [O‘zbekcha](https://tayyorobed.uz/uz/)
 
 ## Локальный запуск
 
@@ -21,7 +21,7 @@ npm run preview
 
 ## GitHub Pages
 
-В **Settings → Pages → Build and deployment** выберите **GitHub Actions**. Workflow в `.github/workflows/pages.yml` запускается при push в `main` или через **Run workflow**. Он устанавливает зависимости с lockfile, проверяет типы, запускает тесты и публикует только `dist`. Путь проекта и адрес берутся из конфигурации Pages.
+В **Settings → Pages → Build and deployment** выберите **GitHub Actions**. Workflow в `.github/workflows/pages.yml` запускается при push в `main` или через **Run workflow**. Он устанавливает зависимости с lockfile, проверяет типы, запускает тесты и публикует только `dist`. Путь проекта берётся из конфигурации Pages. Для собственного домена укажите его HTTPS-адрес в репозиторной переменной `VITE_SITE_URL`.
 
 Когда Worker проверен, задайте репозиторную **Actions variable** `VITE_LEADS_API_URL` и запустите workflow повторно. У токена бота, ID группы и ключа хеширования нет доступа к сборке Pages.
 
@@ -40,6 +40,8 @@ API принимает `POST /api/leads` с `name`, `phone1`, `phone2`, `portion
 Очередь автоматически повторяет отправку после явного ответа Telegram `429`. Если Telegram мог принять сообщение, а подтверждение потерялось, статус `uncertain` оставляется для сверки с группой. При явной ошибке прав или токена статус `failed`. После сверки с группой и исправления причины администратор D1 может вернуть конкретную запись в `pending`, сбросив попытки, аренду и время следующей отправки. При найденном сообщении зафиксируйте `delivered`, `telegram_message_id` и `delivered_at`. Для обзора достаточно `SELECT status, failure_code, count(*) FROM leads GROUP BY status, failure_code`. `failure_code` содержит только служебный код, пригодный для диагностики. Записи и служебные выгрузки остаются приватными.
 
 ## Проверки
+
+Ход переноса и результаты проверки описаны в [QA.md](QA.md).
 
 `npm test` запускает валидаторы V6 и Worker с SQLite-схемой и тестовой заменой Telegram API. Включены формат и дата, конкурентная отправка, повтор после ограничения Telegram, сетевой сбой, превышение лимитов, очистка и восстановление после перезапуска.
 

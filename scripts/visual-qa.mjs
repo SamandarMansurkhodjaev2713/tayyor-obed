@@ -31,6 +31,19 @@ async function mobileDock(page, visible) {
   await page.waitForFunction(expected => document.querySelector(".mobile-order-dock").classList.contains("is-visible") === expected, visible);
 }
 
+async function captureTicket(page, path) {
+  // Crop before the sticky header can overlap a ticket taller than the viewport.
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  await page.waitForFunction(() => scrollY === 0);
+  const box = await page.locator(".order-ticket").boundingBox();
+  const fullPage = PNG.sync.read(await page.screenshot({ fullPage: true }));
+  const image = new PNG({ width: Math.ceil(box.width), height: Math.ceil(box.height) });
+  PNG.bitblt(fullPage, image, Math.floor(box.x), Math.floor(box.y), image.width, image.height, 0, 0);
+  const png = PNG.sync.write(image);
+  await writeFile(path, png);
+  return png;
+}
+
 async function capture(context, url, prefix) {
   const page = await context.newPage();
   const problems = [];
@@ -91,7 +104,7 @@ async function capture(context, url, prefix) {
     await page.locator("button[type=submit]").click();
     await page.locator("#error-name").waitFor();
     await page.locator("#field-name:focus").waitFor();
-    states.errors = await page.locator(".order-ticket").screenshot({ path: join(output, prefix + "-errors.png") });
+    states.errors = await captureTicket(page, join(output, prefix + "-errors.png"));
     await page.locator("#field-name").fill("O‘tkir Тест");
     await page.locator("#field-phone1").fill("+998 (99) 000-00-01");
     await page.locator("#field-company").fill("QA");
@@ -105,14 +118,14 @@ async function capture(context, url, prefix) {
     states.language = await page.locator(".site-header").screenshot({ path: join(output, prefix + "-language.png") });
     await page.locator(`.language-switch [hreflang=${data.language}]`).click();
     await page.locator("button[type=submit]").click();
-    await page.locator(".receipt-success").waitFor();
+    await page.locator(".receipt-success h3:focus").waitFor();
     assert.equal(await page.locator(".receipt-data").textContent(), fixture);
     if (prefix.startsWith("local")) {
       assert.equal(recorded.length, 1);
       assert.equal(recorded[0].locale, data.language);
       assert.match(recorded[0].clientRequestId, /^[0-9a-f-]{36}$/i);
     }
-    states.receipt = await page.locator(".order-ticket").screenshot({ path: join(output, prefix + "-receipt.png") });
+    states.receipt = await captureTicket(page, join(output, prefix + "-receipt.png"));
     await page.locator(".new-order").click();
     assert.equal(await page.locator("#field-name").inputValue(), "");
     assert.equal(await page.locator("#field-portions").inputValue(), "10");

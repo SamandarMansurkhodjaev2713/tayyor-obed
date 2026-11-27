@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useRef, useState, type CSSProperties, type FocusEvent, type FormEvent, type ReactNode } from "react";
 import { displayPhone, normalizePhone, validateApplication, mergeApplicationErrors, localizeApplicationErrors, isApplicationErrorCode, MAX_PORTIONS, PORTION_PRICE, type ApplicationErrorCodes, type ApplicationErrors, type ApplicationField } from "../lib/application";
 import { formCopy, intakeMessages, isIntakeErrorCode, portionWord, deliveryThreshold, type IntakeErrorCode } from "../lib/form-copy";
@@ -182,7 +180,6 @@ export default function OrderForm({locale}: {locale: Locale}) {
     const timeout = window.setTimeout(() => controller.abort(), 20000);
     sendingRef.current = true; setSending(true);
     try {
-      if (!API_URL) throw new SubmissionError("serviceUnavailable");
       const response = await fetch(API_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
