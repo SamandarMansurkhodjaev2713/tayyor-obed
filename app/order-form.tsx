@@ -24,6 +24,13 @@ class SubmissionError extends Error {
   constructor(code: IntakeErrorCode) { super(code); this.code = code; }
 }
 
+function trackLead(eventID: string) {
+  try {
+    const fbq = (window as Window & { fbq?: (...args: unknown[]) => void }).fbq;
+    fbq?.("track", "Lead", {}, { eventID });
+  } catch { /* analytics must never break the form */ }
+}
+
 function Icon({name}: {name: "check" | "minus" | "plus" | "copy" | "truck" | "close"}) {
   const paths: Record<typeof name, ReactNode> = {
     check: <path d="m5 12 4 4L19 6" />,
@@ -204,6 +211,7 @@ export default function OrderForm({locale}: {locale: Locale}) {
         throw new SubmissionError("confirmationMissing");
       }
       setResult({ formatted: data.formatted });
+      trackLead(data.id);
     } catch (error) {
       setFailure(error instanceof SubmissionError ? error.code : "network");
     } finally {
